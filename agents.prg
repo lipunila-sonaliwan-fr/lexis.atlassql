@@ -58,6 +58,11 @@ fonction AJOUTER_TRAVAIL(genre, libelle, cible, params)
     suivant
   finsi
   inserer(file.travaux, t)
+  && un travail ajouté hors campagne (mesure d'activité, statistiques d'une source, rejeu,
+  && débogage…) : le chronomètre part de là s'il n'a jamais été lancé
+  si file.debut = nul
+    file.debut = systeme.horloge()
+  finsi
   file.parid[chaine(t.id)] = t
   file.version += 1
 retourner t.id
@@ -150,6 +155,19 @@ fonction RESTE_A_FAIRE()
   suivant
 retourner faux
 
+&& travaux de fond : ne forment pas une campagne (pas de « Campagne terminée » à leur fin)
+fonction TRAVAIL_DE_FOND(t)
+retourner t.genre = "activite"
+
+&& la campagne en cours contient au moins un vrai travail (hors fond)
+fonction CAMPAGNE_EN_COURS()
+  pour chaque t dans file.travaux
+    si t.lot = file.lot et non TRAVAIL_DE_FOND(t)
+      retourner vrai
+    finsi
+  suivant
+retourner faux
+
 fonction NB_ETAT(etat)
   locale n = 0
   pour chaque t dans file.travaux
@@ -179,7 +197,7 @@ procedure DISPATCHER(ev)
     suivant
   finsi
   && fin de lot : tout est terminé et aucun agent ne travaille
-  si file.finlot = nul et #file.travaux > 0 et NB_ETAT("attente") = 0 et NB_ETAT("encours") = 0
+  si file.finlot = nul et #file.travaux > 0 et NB_ETAT("attente") = 0 et NB_ETAT("encours") = 0 et CAMPAGNE_EN_COURS()
     file.finlot = systeme.horloge()
     FIN_DE_LOT()
   finsi

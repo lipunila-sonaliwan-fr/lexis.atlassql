@@ -313,7 +313,11 @@ retourner
 procedure FIN_DE_LOT
   RAFRAICHIR_FILE()
   locale ne = NB_ETAT("erreur")
-  STATUT("Campagne terminée en " + DUREE_TEXTE(file.finlot - file.debut) + sisinon(ne > 0, " — " + ne + " travail(aux) en erreur", "") + ;
+  locale duree = ""
+  si file.debut <> nul et file.finlot <> nul
+    duree = " en " + DUREE_TEXTE(file.finlot - file.debut)
+  finsi
+  STATUT("Campagne terminée" + duree + sisinon(ne > 0, " — " + ne + " travail(aux) en erreur", "") + ;
          ". Vues mises à jour.")
   JOURNAL("info", "Campagne " + file.lot + " terminée (" + NB_ETAT("termine") + " travaux)")
   ARBRE_SOURCES()
