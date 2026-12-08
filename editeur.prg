@@ -35,6 +35,8 @@ procedure CONSTRUIRE_EDITEUR(page)
   edi.info = haut:ajouter(ui.etiquette(""))
   edi.info.poids = 1
   edi.info.couleur = "#9CA3AF"
+  && deuxième barre : fonctions SSMS (ssms.prg)
+  CONSTRUIRE_BARRE_SSMS(page)
   locale s1 = page:ajouter(ui.separateur{vertical = vrai, position = 0.56})
   s1.ancrage = "centre"
   edi.sep = s1
@@ -42,7 +44,13 @@ procedure CONSTRUIRE_EDITEUR(page)
   ed = s1:ajouter(ui.editeur{minicarte = vrai, taille = reglages.police})
   ed.surchangement = @EDI_MODIFIE
   ed.surselection = @EDI_SIGNAL
-  locale droite_ = s1:ajouter(ui.onglets())
+  && onglets de droite (Synoptique, Arbre, Analyse…) : barre ◀ liste ▶ (navigation.prg)
+  locale ced = s1:ajouter(ui.conteneur("bordure"))
+  ced.marge = 0
+  NAV_CREER(ced, "editeur")
+  locale droite_ = ced:ajouter(ui.onglets())
+  droite_.ancrage = "centre"
+  NAV_SANS_ENTETES(droite_)
   edi.onglets = droite_
   locale psyn = droite_:ajouterpage("Synoptique", "bordure")
   edi.pages["Synoptique"] = psyn
@@ -73,6 +81,7 @@ procedure CONSTRUIRE_EDITEUR(page)
   edi.res_info.ancrage = "haut"
   edi.res = pres:ajouter(ui.grille())
   edi.res.ancrage = "centre"
+  CONSTRUIRE_PAGES_SSMS(droite_)
 retourner
 
 fonction DOC_ACTIF()
@@ -162,6 +171,10 @@ procedure EDI_SIGNAL(ev)
     EDI_ENREGISTRER(nul)
   cas s = "cmd:run"
     EDI_EXECUTER(nul)
+  cas s = "cmd:parse"
+    SSMS_ANALYSER(nul)
+  cas s = "cmd:plan"
+    SSMS_PLAN(nul)
   cas commencepar(s, "cmd:close:")
     locale uid = nombre(souschaine(s, 11))
     edi.docs[chaine(uid)] = nul
@@ -247,6 +260,9 @@ procedure ANALYSE_EDITEUR
   SYNOPTIQUE(R)
   ARBRE_AST(R)
   ANALYSE_MD(R, d)
+  && IntelliSense des alias, concepteur visuel lié au document
+  SSMS_ALIAS_COMPLETION(txt)
+  CV_EDITEUR_MODIFIE(d.uid, txt)
   edi.info.libelle = R.lignes + " lignes · " + #R.instructions + " instructions · complexité " + R.complexite + " · " + #R.diag + " amélioration(s) · " + ;
                      #R.refs + " références · analyse " + arrondi((systeme.horloge() - t0) * 1000) + " ms"
 retourner
@@ -612,6 +628,8 @@ procedure NOMS_COMPLETION
                              "union select distinct table_nom || '.' || nom from colonnes order by 1 limit 20000", nul)
     inserer(noms, r.n)
   suivant
+  edi.noms_base = noms
+  edi.alias_cle = nul
   essayer
     ed:noms(noms)
   capturer e

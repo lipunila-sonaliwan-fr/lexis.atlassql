@@ -30,6 +30,7 @@ retourner "fenêtre indépendante"
 procedure DISPO_INIT
   globale dispo
   dispo = {outils = {}, listes = {}, fenetres = {}, dernier = nul, ordre = {}}
+  NAV_INIT()
   pour chaque z dans ZONES_NOMS()
     dispo.listes[z] = {}
   suivant
@@ -114,6 +115,7 @@ procedure VOIR_OUTIL(nom)
     ZONE_CTRL(o.zone).valeur = INDEX_DANS_ZONE(nom)
   finsi
   dispo.dernier = nom
+  NAV_SYNC(o.zone)
   si o.defaut = "centre" ou o.zone = "centre"
     VUE_ACTIVEE_NOM(nom)
   finsi
@@ -163,6 +165,7 @@ procedure DEPLACER_OUTIL(nom, zone)
     ZONE_CTRL(zone).valeur = #dispo.listes[zone]
   finsi
   ZONE_DROITE_MAJ()
+  NAV_SYNC_TOUT()
   si dispo.silence <> vrai
     STATUT(nom + " → " + LIBELLE_ZONE(zone))
   finsi
@@ -179,6 +182,7 @@ procedure OUTIL_FENETRE_FERMEE(ev)
       inserer(dispo.listes[o.defaut], nom)
       o.zone = o.defaut
       ZONE_DROITE_MAJ()
+      NAV_SYNC_TOUT()
       retourner
     finsi
   suivant
@@ -191,15 +195,15 @@ procedure ZONE_DROITE_MAJ
   locale avec = #dispo.listes["droite"] > 0
   locale parent = sisinon(panneau_affiche, sepg, centre)
   si avec et zone_centre <> sepd
-    sepd:ajouter(vues)
+    sepd:ajouter(cvues)
     sepd:ajouter(droite)
     parent:ajouter(sepd)
     sepd.visible = vrai
     zone_centre = sepd
-  sinonsi non avec et zone_centre <> vues
-    parent:ajouter(vues)
+  sinonsi non avec et zone_centre <> cvues
+    parent:ajouter(cvues)
     sepd.visible = faux
-    zone_centre = vues
+    zone_centre = cvues
   finsi
 retourner
 
@@ -279,6 +283,7 @@ procedure DISPOSITION_APPLIQUER(x)
   finsi
   dispo.silence = faux
   ZONE_DROITE_MAJ()
+  NAV_SYNC_TOUT()
 retourner
 
 procedure DISPOSITION_MEMORISER
@@ -342,14 +347,14 @@ fonction DISPOSITION_TYPE(genre)
   locale x = {zones = {}, ordres = {}, actifs = {}, panneau = vrai}
   faire cas
   cas genre = "dev"
-    x.ordres["droite"] = {"Bibliothèque", "Notes"}
+    x.ordres["droite"] = {"Bibliothèque"}
     x.actifs["centre"] = "Code SQL"
     x.actifs["bas"] = "Activité"
     x.sep_gauche = 0.18
     x.sep_droite = 0.74
     x.sep_bas = 0.76
   cas genre = "dba"
-    x.ordres["droite"] = {"Propriétés", "Notes"}
+    x.ordres["droite"] = {"Propriétés"}
     x.actifs["centre"] = "Administration"
     x.actifs["bas"] = "Activité"
     x.sep_gauche = 0.18
@@ -548,6 +553,7 @@ procedure ZONE_CHANGEE(ev)
     locale c = ZONE_CTRL(z)
     si c <> nul et ev.id = c
       dispo.dernier = OUTIL_ACTIF(z)
+      NAV_SYNC(z)
       retourner
     finsi
   suivant

@@ -8,10 +8,13 @@ retourner { ;
   {"Sources", {"Nouvelle source…", "Modifier la source…", "Ajouter la démonstration", "Supprimer une source…"}}, ;
   {"Analyse", {"Lancer l'analyse complète (F5)", "Relancer les travaux en erreur", "Pause / reprise de la file", ;
                "Tout arrêter", "-", "Importer les appels capturés"}}, ;
-  {"Affichage", {"Tableau de bord", "Cartographie", "Dépendances", "Dictionnaire", "Types métier", "Code SQL", "Flux", ;
+  {"Affichage", {"Tableau de bord", "Cartographie", "Dépendances", "Dictionnaire", "Types métier", "Code SQL", "Concepteur visuel", "Flux", ;
                  "Duplications", "SQL dynamique", "Performances", "Patrimoine", "Refactoring", "Interception", "Assistant", ;
                  "Diagnostics", "Règles", "Bibliothèque", "Administration", "-", "Masquer / afficher le panneau de gauche", ;
                  "Panneau de gauche dans une fenêtre", "Cartographie dans une fenêtre", "-", "Thème sombre / clair"}}, ;
+  {"Requête", {"Analyser la syntaxe (Ctrl+F5)", "Plan d'exécution estimé (Ctrl+L)", "-", "Commenter / décommenter", ;
+               "Rechercher et remplacer… (Ctrl+H)", "-", "Hiérarchie d'appels", "Références de l'objet", "-", ;
+               "Ouvrir dans le concepteur visuel"}}, ;
   {"Outils", {"Bibliothèque SQL (rechercher un exemple)…", "Notes : nouvelle note…", "Journal des actions", "Versions du code…", "-", ;
               "Version cible de SQL Server…", "Collecter les statistiques (distincts, entropie)", "Indications de volumétrie…", "-", ;
               "Mode connecté / hors connexion (toutes les sources)", "Activité du serveur (DBA)"}}, ;
@@ -54,6 +57,24 @@ procedure MENU(ev)
                  "coalesce(b.serveur || '.' || b.base || '.' || b.sch || '.' || b.nom, d.vers_nom) as vers, d.origine, d.interbase, " + ;
                  "d.interserveur, d.frequence, d.volume_moy, d.volume_max, d.complexite from dependances d join objets a on a.id = d.de_id " + ;
                  "left join objets b on b.id = d.vers_id order by 1")
+  cas choix = "Analyser la syntaxe (Ctrl+F5)"
+    VOIR_OUTIL("Code SQL")
+    SSMS_ANALYSER(nul)
+  cas choix = "Plan d'exécution estimé (Ctrl+L)"
+    VOIR_OUTIL("Code SQL")
+    SSMS_PLAN(nul)
+  cas choix = "Commenter / décommenter"
+    SSMS_COMMENTER(nul)
+  cas choix = "Rechercher et remplacer… (Ctrl+H)"
+    SSMS_RECHERCHER(nul)
+  cas choix = "Hiérarchie d'appels"
+    VOIR_OUTIL("Code SQL")
+    SSMS_HIERARCHIE(nul)
+  cas choix = "Références de l'objet"
+    VOIR_OUTIL("Code SQL")
+    SSMS_REFERENCES(nul)
+  cas choix = "Ouvrir dans le concepteur visuel"
+    CV_DEPUIS_EDITEUR(nul)
   cas choix = "Quitter"
     FERMETURE(nul)
     fen:fermer()
@@ -149,7 +170,7 @@ procedure MENU(ev)
       STATUT("ARCHITECTURE.md introuvable à côté du programme.")
     finessayer
   cas choix = "À propos"
-    ui.alerte("Atlas SQL 1.8" + car(10) +
+    ui.alerte("Atlas SQL 2.0" + car(10) +
               "Cartographie et analyse du patrimoine SQL Server" + car(10) +
               "- Écrit en Lexis+" + car(10) +
               "- Entrepôt DuckDB local → https://duckdb.org" + car(10) + car(10) +
@@ -169,7 +190,15 @@ retourner joindre({"F5            lancer l'analyse complète (éditeur : continu
   "F12           aller à la définition", ;
   "F9            point d'arrêt du débogueur", ;
   "F10 / F11     pas à pas / pas à pas détaillé (entre dans EXEC)", ;
-  "Ctrl+S        enregistrer le script", "", ;
+  "Ctrl+S        enregistrer le script", ;
+  "Ctrl+F5       analyser la syntaxe (onglet Messages)", ;
+  "Ctrl+L        plan d'exécution estimé (onglet Plan d'exécution)", ;
+  "Ctrl+H        rechercher et remplacer", ;
+  "Ctrl+Maj+U/L  sélection en majuscules / minuscules", "", ;
+  "Concepteur visuel (vue Visuel)", ;
+  "Palette : double-clic ou ✚ Insérer ; Suppr dans le diagramme : supprimer le nœud ;", ;
+  "  tirer un lien d'une instruction vers une autre : la placer après elle ; ⬆ ⬇ : réordonner ;", ;
+  "  vue métier : tirer un lien entre deux objets = jointure (clé étrangère de l'entrepôt).", "", ;
   "Explorateur : double-clic sur un objet = son code ; sur un serveur, une base, un schéma = sa cartographie.", ;
   "Cartographie : molette = zoom (autour du pointeur), + / - / 0 = zoom avant, arrière, tout voir ;", ;
   "  glisser le fond = déplacement ; glisser un élément = le placer (mémorisé ; Disposer pour oublier) ;", ;
@@ -296,6 +325,7 @@ procedure ESPACE_RESTAURER
   finsi
   vues.valeur = e.vue
   gauche.valeur = e.gauche
+  NAV_SYNC_TOUT()
   bas.valeur = e.bas
   reglages.agents = e.agents
   cagents.valeur = e.agents

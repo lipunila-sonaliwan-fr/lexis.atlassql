@@ -50,6 +50,9 @@ Principes :
 | `principal.prg` | Vue + amorçage | fenêtre, menus, barre d'outils, explorateur, fil d'Ariane, navigation (historique, favoris), recherche, fiche des propriétés |
 | `vues.prg` | Vues | accueil, carte, dépendances, dictionnaire, types, flux, doublons, SQL dynamique, perfs, patrimoine, constats |
 | `editeur.prg` | Vue + service | éditeur T-SQL, synoptique, arbre, analyse en direct, débogueur symbolique, refactoring |
+| `ssms.prg` | Vue + service | fonctions SSMS de l'éditeur : base de travail, analyse de syntaxe, plan d'exécution estimé graphique, commenter, casse, rechercher / remplacer, scripts de l'objet, hiérarchie d'appels, références, IntelliSense des alias |
+| `modele_visuel.prg` | Moteur | AtlasSQL.AST / Parser : modèle visuel d'un script (arbre de nœuds), analyse T-SQL → modèle, génération modèle → T-SQL, sources et cibles d'une requête |
+| `concepteur.prg` | Vue + contrôleur | AtlasSQL.VisualDesigner / Workflow / Pipeline / BusinessDesigner : palette, diagramme SQL, vue métier, T-SQL, propriétés, synchronisation |
 | `interception.prg` | Vue + service | capture XE, import, simulation, rejeu, export des appels |
 | `assistant.prg` | Service | moteur de questions-réponses (règles et entrepôt), modèle GGUF local ou API compatible OpenAI |
 | `menus.prg` | Contrôleur | menus, exports CSV et Markdown, projets, espaces de travail, aide |
@@ -221,6 +224,28 @@ chaque frappe).
 - **Patrimoine** : complexité cyclomatique, couplage (entrant et sortant), cohésion, dette (en
   minutes), maintenabilité de 0 à 100, réutilisation, score de risque. Classes : *Critique*,
   *Sensible*, *Obsolète*, *Inutilisé*, *À refactoriser*.
+
+### 5.5 bis Concepteur visuel bidirectionnel (`modele_visuel.prg`, `concepteur.prg`)
+
+- **Une seule référence : le code.** `MV_ANALYSER(texte)` réutilise le découpage en
+  instructions de l'analyseur (`JETONS_TEXTE`, `INSTRUCTIONS`) et construit l'arbre : blocs
+  BEGIN … END, IF / ELSE (une chaîne ELSE IF devient un nœud CASE), WHILE, TRY / CATCH, boucle
+  sur curseur (DECLARE + OPEN + FETCH + WHILE @@FETCH_STATUS + CLOSE + DEALLOCATE → un nœud
+  CURSOR, ou FOREACH s'il est FAST_FORWARD), requêtes découpées en clauses au niveau 0
+  (parenthèses et CASE … END compris), en-tête de procédure (paramètres, options).
+  `MV_GENERER(M)` réécrit le T-SQL. Le diagramme et le panneau de propriétés modifient le
+  modèle, qui est régénéré **puis relu** : diagramme, vue métier et code restent l'image exacte
+  les uns des autres. Les chemins (`corps.3/alors.1`) gardent la sélection d'une relecture à
+  l'autre. Un nouveau nœud de la palette est écrit en T-SQL puis relu : il n'y a qu'un analyseur.
+- **Vues** : `ui.diagramme` pour le Workflow (couches de haut en bas, retours de boucle tracés
+  après la disposition), le Pipeline (de gauche à droite) et la vue métier ; objets métier tirés
+  de `dico_tables.objet_metier`, conditions de jointure de `colonnes.fk_vers`, puis des colonnes
+  de même nom.
+- **Synchronisation avec l'éditeur** : `ANALYSE_EDITEUR` appelle `CV_EDITEUR_MODIFIE` ; le
+  concepteur lié réécrit le document de l'éditeur après chacune de ses modifications.
+- **Plan d'exécution graphique** (`ssms.prg`) : `ESTIMER_INSTRUCTION` (estimation.prg) fournit
+  accès, jointures et étapes ; chaque opérateur devient un nœud avec ses lignes, ses pages et
+  sa part du coût.
 
 ### 5.6 Éditeur, débogueur, refactoring (`editeur.prg`, `debogueur*.prg`, `tsqlmoteur.prg`, `estimation.prg`, `scenarios.prg`, `instrumentation.prg`)
 

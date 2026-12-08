@@ -8,12 +8,12 @@
 
 fonction TITRES_VUES()
   && libellés courts des onglets (les noms longs restent dans le menu Affichage)
-retourner {"⌂ Accueil", "Carte", "Dépendances", "Dictionnaire", "Types", "Code", "Flux", ;
+retourner {"⌂ Accueil", "Carte", "Dépendances", "Dictionnaire", "Types", "Code", "Visuel", "Flux", ;
            "Doublons", "Dynamique", "Perfs", "Patrimoine", "Refacto", "Captures", "Assistant", "Constats", ;
            "Règles", "Bibliothèque", "Admin"}
 
 fonction NOMS_VUES()
-retourner {"Tableau de bord", "Cartographie", "Dépendances", "Dictionnaire", "Types métier", "Code SQL", "Flux", ;
+retourner {"Tableau de bord", "Cartographie", "Dépendances", "Dictionnaire", "Types métier", "Code SQL", "Concepteur visuel", "Flux", ;
            "Duplications", "SQL dynamique", "Performances", "Patrimoine", "Refactoring", "Interception", "Assistant", ;
            "Diagnostics", "Règles", "Bibliothèque", "Administration"}
 
@@ -32,6 +32,7 @@ procedure CONSTRUIRE_VUES(o)
   CONSTRUIRE_DICO(pages["Dictionnaire"])
   CONSTRUIRE_TYPES_VUE(pages["Types métier"])
   CONSTRUIRE_EDITEUR(pages["Code SQL"])
+  CONSTRUIRE_CONCEPTEUR(pages["Concepteur visuel"])
   CONSTRUIRE_FLUX(pages["Flux"])
   CONSTRUIRE_DUP(pages["Duplications"])
   CONSTRUIRE_DYN(pages["SQL dynamique"])
@@ -45,7 +46,7 @@ procedure CONSTRUIRE_VUES(o)
   CONSTRUIRE_BIBLIOTHEQUE(pages["Bibliothèque"])
   CONSTRUIRE_ADMINISTRATION(pages["Administration"])
   && onglets de l'éditeur (à droite du code) : déplaçables eux aussi
-  pour chaque nom dans {"Synoptique", "Arbre", "Analyse", "Dépendances (code)", "Débogueur", "Résultat"}
+  pour chaque nom dans {"Synoptique", "Arbre", "Analyse", "Dépendances (code)", "Débogueur", "Résultat", "Messages", "Plan d'exécution"}
     OUTIL_ENREGISTRER(nom, edi.pages[nom], "editeur")
   suivant
 retourner
@@ -68,11 +69,13 @@ procedure MONTRER_OUTIL(nom)
     VOIR_OUTIL(nom)
   sinon
     ZONE_CTRL(o.zone).valeur = INDEX_DANS_ZONE(nom)
+    NAV_SYNC(o.zone)
   finsi
 retourner
 
 procedure VUE_CHANGEE(ev)
   locale nom = OUTIL_ACTIF("centre")
+  NAV_SYNC("centre")
   si nom <> nul
     dispo.dernier = nom
     VUE_ACTIVEE_NOM(nom)
@@ -101,6 +104,8 @@ procedure VUE_ACTIVEE_NOM(nom)
     REMPLIR_DEPENDANCES()
   cas nom = "Cartographie" et carto.niveau = nul
     CARTO_GLOBALE()
+  cas nom = "Concepteur visuel"
+    CV_ACTIVER()
   cas nom = "Code SQL"
     && l'éditeur suit l'objet courant ; sans objet, un script vierge plutôt qu'un éditeur vide
     si courant <> nul et courant.id <> edi.dernier et courant.definition <> nul
@@ -124,6 +129,7 @@ procedure RAFRAICHIR_VUES
   REMPLIR_DIAG()
   REMPLIR_CAPTURES()
   NOMS_COMPLETION()
+  SSMS_BASES()
 retourner
 
 procedure RAFRAICHIR_VUE_OBJET(origine)

@@ -146,8 +146,15 @@ sepg.ancrage = "centre"
 && à gauche : le panneau de navigation (objets, recherche, favoris, récents, propriétés).
 && Il vit dans « hote » ; détaché, il part dans sa propre fenêtre et « hote » est masqué.
 hote = sepg:ajouter(ui.conteneur("bordure"))
-gauche = hote:ajouter(ui.onglets())
+&& pages du panneau : barre ◀ liste ▶ (navigation.prg) au-dessus des onglets sans en-têtes ;
+&& « cgauche » est ce qu'on déplace quand le panneau est détaché
+cgauche = hote:ajouter(ui.conteneur("bordure"))
+cgauche.ancrage = "centre"
+cgauche.marge = 0
+NAV_CREER(cgauche, "gauche")
+gauche = cgauche:ajouter(ui.onglets())
 gauche.ancrage = "centre"
+NAV_SANS_ENTETES(gauche)
 gauche.surchangement = @ZONE_CHANGEE
 pexpl = gauche:ajouterpage("Objets", "bordure")
 OUTIL_ENREGISTRER("Objets", pexpl, "gauche")
@@ -181,17 +188,24 @@ OUTIL_ENREGISTRER("Notes", pnotes, "gauche")
 CONSTRUIRE_NOTES(pnotes)
 
 && au centre : les vues (toute la largeur quand le panneau est masqué ou détaché)
-vues = sepg:ajouter(ui.onglets())
+&& « cvues » : barre ◀ liste ▶ + onglets des vues sans en-têtes (c'est lui qu'on déplace)
+cvues = sepg:ajouter(ui.conteneur("bordure"))
+cvues.ancrage = "centre"
+cvues.marge = 0
+NAV_CREER(cvues, "centre")
+vues = cvues:ajouter(ui.onglets())
 vues.ancrage = "centre"
 vues.surchangement = @VUE_CHANGEE
+NAV_SANS_ENTETES(vues)
 && à droite : zone d'accueil d'outils (vide par défaut, elle n'apparaît qu'occupée)
 sepd = centre:ajouter(ui.separateur{vertical = vrai, position = sisinon(reglages.sep_droite = nul, 0.78, reglages.sep_droite)})
 sepd.ancrage = "centre"
 sepd.visible = faux
 droite = sepd:ajouter(ui.onglets())
 droite.surchangement = @ZONE_CHANGEE
-zone_centre = vues
+zone_centre = cvues
 CONSTRUIRE_VUES(vues)
+NAV_SYNC_TOUT()
 edi.onglets.surchangement = @ZONE_CHANGEE
 si reglages.panneau_masque = vrai
   AFFICHER_PANNEAU(faux)
@@ -236,6 +250,21 @@ si reglages.disposition <> nul
   capturer e
     TRACE("avertissement", "Disposition non restaurée : " + COURT(e, 160))
   finessayer
+finsi
+&& la page Notes rejoint Objets, Chercher, Favoris, Récents et Propriétés (une seule fois :
+&& la place choisie ensuite par l'utilisateur est respectée)
+si reglages.notes_gauche <> vrai
+  essayer
+    si dispo.outils["Notes"].zone <> "gauche"
+      DEPLACER_OUTIL("Notes", "gauche")
+    finsi
+    si dispo.outils["Propriétés"].zone <> "gauche"
+      DEPLACER_OUTIL("Propriétés", "gauche")
+    finsi
+  capturer e
+  finessayer
+  reglages.notes_gauche = vrai
+  ECRIRE_REGLAGES()
 finsi
 si #SOURCES() = 0
   fiche.valeur = ACCUEIL()
@@ -361,9 +390,20 @@ retourner
 procedure TOUCHE(ev)
   locale ctrl = ev.modificateurs <> nul et (ev.modificateurs % 256) >= 64
   locale alt = ev.modificateurs <> nul et (ev.modificateurs % 1024) >= 256
+  locale maj = ev.modificateurs <> nul et (ev.modificateurs % 4) >= 1
   faire cas
+  cas ctrl et ev.touche = 1073741886    && Ctrl+F5 : analyse de syntaxe (SSMS)
+    SSMS_ANALYSER(nul)
   cas ev.touche = 1073741886            && F5
     ANALYSER_TOUT(nul)
+  cas ctrl et (ev.touche = 108 ou ev.touche = 76) et non maj
+    SSMS_PLAN(nul)
+  cas ctrl et (ev.touche = 104 ou ev.touche = 72)
+    SSMS_RECHERCHER(nul)
+  cas ctrl et maj et (ev.touche = 117 ou ev.touche = 85)
+    SSMS_MAJUSCULES(nul)
+  cas ctrl et maj et (ev.touche = 108 ou ev.touche = 76)
+    SSMS_MINUSCULES(nul)
   cas ctrl et (ev.touche = 102 ou ev.touche = 70)
     recherche:focus()
   cas ctrl et (ev.touche = 100 ou ev.touche = 68)
@@ -975,7 +1015,7 @@ procedure PANNEAU_FENETRE(ev)
   fenpanneau.marge = 0
   fenpanneau.surfermeture = @PANNEAU_FERME
   fenpanneau.surtouchebas = @TOUCHE
-  fenpanneau:ajouter(gauche)
+  fenpanneau:ajouter(cgauche)
   AFFICHER_PANNEAU(faux)
   ETAT_PANNEAU()
   STATUT("Panneau détaché : fermez sa fenêtre (ou ⧈ / >>) pour le remettre à gauche.")
@@ -986,7 +1026,7 @@ procedure PANNEAU_RATTACHER
   globale fenpanneau
   locale f = fenpanneau
   fenpanneau = nul
-  hote:ajouter(gauche)
+  hote:ajouter(cgauche)
   AFFICHER_PANNEAU(vrai)
   si f <> nul
     essayer
@@ -1003,7 +1043,7 @@ procedure PANNEAU_FERME(ev)
   globale fenpanneau
   si fenpanneau <> nul
     fenpanneau = nul
-    hote:ajouter(gauche)
+    hote:ajouter(cgauche)
     AFFICHER_PANNEAU(vrai)
     ETAT_PANNEAU()
     STATUT("Panneau remis à gauche.")

@@ -103,6 +103,8 @@ chaque agent. Les réglages sont conservés dans `~/.atlassql.json`.
 
 | Domaine | Ce qui change |
 |---|---|
+| **Concepteur visuel** (vue *Visuel*, bouton ⇄ *Visuel* de l'éditeur) | conception **bidirectionnelle code ⇄ diagramme** : le même script est montré en **diagramme** (au choix dans la liste : organigramme *Workflow* des instructions, *Pipeline* du flux de données — sources → jointures → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → cible —, ou **vue métier** : Client, Commande, Facture, Paiement… lus, créés, modifiés, supprimés, et leurs liens) et, en dessous, en **T-SQL** modifiable. Palette de 53 nœuds à icônes (sources, requêtes, jointures, filtres, agrégations, contrôle, transactions, erreurs, variables, administration, métier) et **panneau de propriétés** ; toute modification d'une vue met à jour les deux autres et, si le script vient de l'éditeur, le document de l'éditeur. Voir plus bas. |
+| **Fonctions SSMS de l'éditeur** (deuxième barre de *Code*) | base de travail, **analyse de syntaxe** (Ctrl+F5, onglet *Messages*), **plan d'exécution estimé graphique** (Ctrl+L, onglet *Plan d'exécution* : Index Seek / Scan, Key Lookup, Nested Loops, Hash Match, tri, agrégat, lignes et pages par opérateur), commenter / décommenter, retrait, casse, rechercher / remplacer (Ctrl+H), **scripts de l'objet** (CREATE, ALTER, DROP, SELECT TOP (1000), INSERT, UPDATE, DELETE, EXECUTE), **hiérarchie d'appels**, **références**, IntelliSense des **alias** (`c.` propose les colonnes de la table désignée par `c`). Menu **Requête**. |
 | **Règles** (vue *Règles*) | 114 règles (27 de l'annexe A.1 + 87 nouvelles) couvrant lecture, écriture, stockage, concurrence, fiabilité, sécurité, maintenance et modernisation, chacune avec sa **portée** (ligne, structure, action externe) et les **versions de SQL Server** concernées (2008 à 2025). La version cible se choisit dans la vue ; les règles se désactivent une à une (mémorisé). Les règles de conception (tas, clé cluster GUID, FK non indexée, index en double, types inadaptés, compression, columnstore, partitionnement, statistiques anciennes…) sont évaluées par le nouveau travail *conception* de la campagne. |
 | **Marges de l'éditeur** | chaque ligne améliorable est signalée dans la marge : ◆ violet = simplifier la **structure**, ▲ orange = **performance** de la ligne, ■ cyan = **action externe** (index, table préparatoire, type, compression…), ▬ vert = **note**, ● gris = volume estimé pendant le débogage. Survol : le détail ; clic : la fiche (correction, versions, exemple de la bibliothèque). À gauche du code, le **diagramme de structure** (blocs, conditions, boucles, TRY/CATCH, CASE). |
 | **Débogueur** | refondu (voir plus bas) : exécution symbolique de **tout** le T-SQL, volumétrie au fil de l'eau, valeurs modifiables, retour arrière, « placer ici », rejeu, scénarios classés par coût, mode **instrumenté** en temps réel sur le serveur sans modifier la procédure pour les autres sessions. |
@@ -113,6 +115,32 @@ chaque agent. Les réglages sont conservés dans `~/.atlassql.json`.
 | **Journal des actions** (page *Actions*) | toute action qui modifie Atlas est historisée ; **annuler / rétablir** pour les actions réversibles (indications, règles, notes, dispositions, versions du code). **Versions du code** : une version à chaque enregistrement et au plus une par minute pendant la frappe ; comparer, restaurer. |
 | **Notes** (page *Notes*, bouton ✎ Note) | notes Markdown sur un serveur, une base, un schéma, un objet, une ligne de code ou un script ; affichées dans leur contexte (avec les notes des niveaux supérieurs) et dans un arbre global serveur › base › schéma › objet. |
 | **Hors connexion / connecté** | Atlas travaille entièrement sur son entrepôt local ; *Outils › Mode connecté / hors connexion* (global) et *Admin › Connecté / hors connexion* (par source) décident quand les serveurs sont interrogés (activité, verrous, mode instrumenté, fragmentation, histogrammes). |
+
+## Le concepteur visuel
+
+La vue **Visuel** fait d'Atlas un atelier de conception T-SQL où le code, la logique SQL et le
+métier sont **trois représentations synchronisées du même script** :
+
+```
+            T-SQL  ⇄  modèle (arbre des instructions)  ⇄  diagramme SQL (Workflow / Pipeline)
+                                       ⇅
+                                   vue métier
+```
+
+| Zone | Rôle |
+|---|---|
+| **Palette** (à gauche) | nœuds par catégorie, chacun avec son icône : *Sources* (🗄 table, 👁 vue, ⚙ procédure, ƒ fonction), *Requêtes* (🔍 SELECT, ✚ INSERT, ✏ UPDATE, ✖ DELETE, ⟳ MERGE), *Jointures* (⊗ INNER, ⊕ LEFT, ⊖ RIGHT, ⊛ FULL, ⇄ CROSS), *Filtres* (⌕ WHERE, 🗂 GROUP BY, 📊 HAVING, ↕ ORDER BY), *Agrégations* (∑ SUM, # COUNT, μ AVG, ▲ MAX, ▼ MIN), *Contrôle* (◇ IF, ◈ CASE, ↺ WHILE, ⟲ CURSOR LOOP, ⟳ FOREACH, ⏎ RETURN), *Transactions* (🔒 BEGIN, ✔ COMMIT, ⛔ ROLLBACK, ⚑ SAVEPOINT), *Erreurs* (🛡 TRY / CATCH, ⚡ THROW, RAISERROR, 📋 journalisation, 🛈 PRINT), *Variables* (📦 déclaration, ✎ affectation, 🏷 paramètre), *Administration* (options de session, table temporaire, WAITFOR, SQL libre), *Métier* (☺ Client, 📦 Produit, 🗒 Commande, 🗎 Facture, 💳 Paiement, ⛟ Livraison, 🏭 Fournisseur, 📈 Stock). Double-clic ou **✚ Insérer** ; la liste au-dessus choisit où : après ou avant la sélection, dans le premier ou le second bloc d'un nœud composé (vrai / faux, corps, TRY / CATCH), **en englobant la sélection** (un IF, un WHILE ou un TRY autour d'une instruction existante), ou à la fin. |
+| **Diagramme SQL** | *Workflow* : organigramme de la procédure (Début avec ses paramètres, instructions, IF avec ses branches vrai / faux, CASE à plusieurs branches, boucles avec leur retour, TRY et son CATCH, Fin). *Pipeline* : flux de données de la requête sélectionnée (ou de toutes), à la manière d'un concepteur de requêtes : tables et vues, jointures avec leur condition, WHERE, GROUP BY et ses agrégats, HAVING, colonnes, ORDER BY, table alimentée. Clic : sélection (le code et les propriétés suivent) ; Suppr : suppression ; tirer un lien d'une instruction vers une autre la place juste après ; ☰ *Détails* affiche les clauses dans les nœuds. |
+| **Vue métier** (troisième choix de la liste, à la place du diagramme SQL) | les objets métier (dictionnaire d'Atlas, à défaut le nom de la table) que le script **lit, crée, modifie, supprime ou fusionne**, reliés quand ils sont joints (« lié à ») ou quand l'un alimente l'autre (y compris à travers les tables temporaires). Tirer un lien entre deux objets ajoute la **jointure** à la requête sélectionnée, ou crée la requête qui les joint ; les objets ajoutés depuis la palette s'enchaînent, et **☺ Générer depuis le métier** écrit la requête Client → Commande → Facture → Paiement, conditions tirées des **clés étrangères** de l'entrepôt. |
+| **T-SQL** | le code, modifiable : 0,5 s après la frappe, le diagramme, la vue métier et les propriétés sont redessinés ; le curseur sélectionne le nœud de sa ligne. |
+| **Propriétés** (à droite) | les propriétés du nœud (colonnes, FROM, jointures, WHERE, GROUP BY, HAVING, ORDER BY, TOP, DISTINCT, INTO, CTE, cible, SET, MERGE, condition, curseur, variables, message, commentaire…) ; une ligne par élément dans la valeur détaillée, **✔ Appliquer** régénère le T-SQL. Sur le nœud *Début* : nom, paramètres et options de la procédure (un script devient une procédure en lui donnant un nom). |
+
+**⇣ Depuis l'éditeur** (ou ⇄ *Visuel* dans l'éditeur, menu *Requête*) lie le concepteur au
+document de l'éditeur : chaque modification est reportée des deux côtés. **⇡ Vers l'éditeur**
+renvoie le script. Le T-SQL régénéré est mis en forme (une clause par ligne, quatre espaces par
+niveau) ; les commentaires placés entre les instructions sont conservés, une instruction non
+reconnue l'est telle quelle (nœud ≡ SQL). Les 77 modules de la démonstration se relisent à
+l'identique après régénération.
 
 ## Le débogueur
 
@@ -170,7 +198,8 @@ Onglet **Débogueur** à droite du code (⧉ Fenêtre pour le mettre sur un seco
 
 ## L'interface
 
-- **Panneau de gauche** : six pages (déplaçables comme tous les outils).
+- **Panneau de gauche** : six pages (déplaçables comme tous les outils), choisies dans la liste
+  en haut du panneau ; ◀ et ▶ passent à la page précédente ou suivante (en boucle).
   - *Objets* : serveurs › bases › schémas › genres › objets, chargés à la demande ; jobs SQL
     Agent et serveurs liés au niveau du serveur. Repères : ◆ critique, 🔒 données personnelles,
     ∅ inutilisé ou obsolète.
@@ -188,7 +217,7 @@ Onglet **Débogueur** à droite du code (⧉ Fenêtre pour le mettre sur un seco
 
   L'état masqué et la largeur sont retrouvés à la prochaine ouverture.
 - **Barre d'outils** (une seule ligne, sous les menus) : panneau, campagne, recherche, navigation, puis le **fil d'Ariane** serveur › base › schéma › objet (chaque niveau ouvre sa cartographie) et l'état de la file.
-- **Vues** (centre) :
+- **Vues** (centre), choisies de la même façon : ◀ liste ▶ au-dessus de la vue (avec sa position, ex. 6 / 19) :
 
   | Onglet | Contenu |
   |---|---|
@@ -197,7 +226,8 @@ Onglet **Débogueur** à droite du code (⧉ Fenêtre pour le mettre sur un seco
   | Dépendances | qui lit, écrit, supprime, met à jour, appelle ; impact transitif |
   | Dictionnaire | objets métier, familles, sensibilité, RGPD, descriptions ; export Markdown |
   | Types | types métier déduits (CODE_CLIENT…) et incohérences de types SQL |
-  | Code | éditeur T-SQL, synoptique, arbre syntaxique, analyse, dépendances, débogueur, résultats |
+  | Code | éditeur T-SQL ; à droite du code, une liste ◀ ▶ comme pour les vues : synoptique, arbre syntaxique, analyse, dépendances, débogueur, résultats, messages, plan d'exécution ; deuxième barre « SSMS » |
+  | Visuel | concepteur visuel : palette, diagramme (Workflow / Pipeline / vue métier), T-SQL, propriétés |
   | Flux | vues flux, Sankey (volumes), pipeline et temporelle (jobs) |
   | Doublons | code identique ou voisin, jointures et règles répétées ; proposition de mutualisation |
   | Dynamique | SQL dynamique reconstruit, variantes et valeurs observées |
