@@ -446,7 +446,8 @@ procedure DISPOSITION_DIALOGUE
     retourner
   finsi
   dspctl = {noms = {}, boutons = {}}
-  dspdlg = ui.fenetre{titre = "Outils et disposition", largeur = 760, hauteur = 620, disposition = "bordure", sombre = reglages.sombre, densite = "compacte"}
+  dspdlg = ui.fenetre{titre = "Outils et disposition", largeur = 760, hauteur = 620, disposition = "bordure", sombre = reglages.sombre, densite = "compacte", ;
+                      parent = fen}
   dspdlg.surfermeture = @DSP_FERMER
   locale aide = dspdlg:ajouter(ui.etiquette("Choisissez un outil puis sa place. Les dispositions enregistrées se rappellent depuis le menu Fenêtres ou la liste ci-dessous."))
   aide.ancrage = "haut"

@@ -382,6 +382,9 @@ procedure FERMETURE(ev)
   si srcdlg <> nul
     srcdlg:fermer()
   finsi
+  si srcgdlg <> nul
+    srcgdlg:fermer()
+  finsi
   si fenpanneau <> nul
     fenpanneau:fermer()
   finsi
@@ -434,6 +437,7 @@ retourner joindre({"# Atlas SQL", "", ;
 
 procedure ARBRE_SOURCES
   globale noeuds
+  SRCG_REMPLIR()
   arbre:vider()
   noeuds = {}
   locale sp = ui.sep

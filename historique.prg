@@ -204,7 +204,8 @@ procedure VERSIONS_CODE(ev)
   finsi
   locale cle = CLE_DOC(d)
   verctl = {cle = cle, versions = {}, doc = d}
-  verdlg = ui.fenetre{titre = "Versions — " + d.nom, largeur = 1000, hauteur = 640, disposition = "bordure", sombre = reglages.sombre, densite = "compacte"}
+  verdlg = ui.fenetre{titre = "Versions — " + d.nom, largeur = 1000, hauteur = 640, disposition = "bordure", sombre = reglages.sombre, densite = "compacte", ;
+                      parent = fen}
   verdlg.surfermeture = @VERSIONS_FERMER
   locale haut = verdlg:ajouter(ui.rangee())
   haut.ancrage = "haut"

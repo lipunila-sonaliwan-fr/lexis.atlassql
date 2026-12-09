@@ -232,7 +232,8 @@ procedure NOTE_DIALOGUE(n, ctx)
     ntdlg:fermer()
   finsi
   ntctl = {note = n, ctx = ctx}
-  ntdlg = ui.fenetre{titre = sisinon(n = nul, "Nouvelle note", "Note"), largeur = 900, hauteur = 560, disposition = "bordure", sombre = reglages.sombre, densite = "compacte"}
+  ntdlg = ui.fenetre{titre = sisinon(n = nul, "Nouvelle note", "Note"), largeur = 900, hauteur = 560, disposition = "bordure", sombre = reglages.sombre, densite = "compacte", ;
+                     parent = fen}
   ntdlg.surfermeture = @NOTE_FERMER
   locale haut = ntdlg:ajouter(ui.etiquette(sisinon(n <> nul, "Note #" + n.id, "Sur : " + CLE_NOTE_CONTEXTE(ctx) + sisinon(ctx.ligne <> nul et ctx.genre = "LIGNE", " (ligne " + ctx.ligne + ")", ""))))
   haut.ancrage = "haut"

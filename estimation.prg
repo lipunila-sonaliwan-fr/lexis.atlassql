@@ -1501,7 +1501,7 @@ procedure INDICATIONS_DIALOGUE
   finsi
   indctl = {cles = {}}
   inddlg = ui.fenetre{titre = "Indications de volumétrie (prioritaires sur l'entrepôt)", largeur = 900, hauteur = 560, disposition = "bordure", ;
-                      sombre = reglages.sombre, densite = "compacte"}
+                      sombre = reglages.sombre, densite = "compacte", parent = fen}
   inddlg.surfermeture = @IND_FERMER
   locale haut = inddlg:ajouter(ui.rangee())
   haut.ancrage = "haut"

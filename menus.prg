@@ -5,7 +5,7 @@ fonction MENUS()
 retourner { ;
   {"Fichier", {"Nouveau projet…", "Ouvrir un projet…", "-", "Exporter le dictionnaire (Markdown)…", ;
                "Exporter l'inventaire (CSV)…", "Exporter les dépendances (CSV)…", "-", "Quitter"}}, ;
-  {"Sources", {"Nouvelle source…", "Modifier la source…", "Ajouter la démonstration", "Supprimer une source…"}}, ;
+  {"Sources", {"Gérer les sources…", "-", "Nouvelle source…", "Modifier la source…", "Supprimer une source…", "-", "Ajouter la démonstration"}}, ;
   {"Analyse", {"Lancer l'analyse complète (F5)", "Relancer les travaux en erreur", "Pause / reprise de la file", ;
                "Tout arrêter", "-", "Importer les appels capturés"}}, ;
   {"Affichage", {"Tableau de bord", "Cartographie", "Dépendances", "Dictionnaire", "Types métier", "Code SQL", "Concepteur visuel", "Flux", ;
@@ -78,6 +78,8 @@ procedure MENU(ev)
   cas choix = "Quitter"
     FERMETURE(nul)
     fen:fermer()
+  cas choix = "Gérer les sources…"
+    SOURCES_GERER()
   cas choix = "Nouvelle source…"
     NOUVELLE_SOURCE(nul)
   cas choix = "Modifier la source…"
@@ -229,56 +231,20 @@ procedure CHANGER_PROJET(nouveau)
 retourner
 
 procedure MODIFIER_SOURCE
-  locale l = SOURCES()
-  si #l = 0
+  && une seule source : ses réglages ; sinon la boîte de gestion (⚙ sur la ligne voulue)
+  locale l_ = SOURCES()
+  si #l_ = 0
     NOUVELLE_SOURCE(nul)
-    retourner
-  finsi
-  locale noms = {}
-  pour chaque s dans l
-    inserer(noms, s.id + " · " + s.nom)
-  suivant
-  locale r = ui.demander("Numéro de la source à modifier (" + joindre(noms, " ; ") + ") :", chaine(l[1].id))
-  si r = nul
-    retourner
-  finsi
-  locale src = SOURCE(nombre(r))
-  si src <> nul
-    SOURCE_DIALOGUE(src)
+  sinonsi #l_ = 1
+    SOURCE_DIALOGUE(l_[1])
+  sinon
+    SOURCES_GERER()
   finsi
 retourner
 
 procedure SUPPRIMER_SOURCE
-  locale l = SOURCES()
-  si #l = 0
-    retourner
-  finsi
-  locale noms = {}
-  pour chaque s dans l
-    inserer(noms, s.id + " · " + s.nom)
-  suivant
-  locale r = ui.demander("Numéro de la source à supprimer, avec tout ce qui a été analysé (" + joindre(noms, " ; ") + ") :", "")
-  si r = nul ou nombre(r) = nul
-    retourner
-  finsi
-  locale id = nombre(r)
-  si non ui.confirmer("Supprimer la source " + id + " et ses résultats d'analyse de l'entrepôt ?", "attention")
-    retourner
-  finsi
-  locale anciens = "(select id from objets where source_id = " + entier(id) + ")"
-  pour chaque tb dans {"colonnes", "refs_brutes", "instructions", "ast", "variables", "sql_dynamique", "diagnostics", "jointures", "regles", ;
-                       "metriques", "stats_requetes", "index_manquants", "dico_tables", "dico_colonnes", "duplications"}
-    RQ(nul, "delete from " + tb + " where objet_id in " + anciens, nul)
-  suivant
-  RQ(nul, "delete from dependances where de_id in " + anciens + " or vers_id in " + anciens, nul)
-  RQ(nul, "delete from objets where source_id = ?", {id})
-  RQ(nul, "delete from sources where id = ?", {id})
-  pour chaque tb dans {"ext_objets", "ext_colonnes", "ext_dependances", "ext_stats", "ext_index_manquants", "ext_jobs", "ext_profils"}
-    RQ(nul, "delete from " + tb + " where source_id = ?", {id})
-  suivant
-  ARBRE_SOURCES()
-  RAFRAICHIR_VUES()
-  STATUT("Source " + id + " supprimée.")
+  && suppression par le bouton « - » de la boîte de gestion (avec confirmation)
+  SOURCES_GERER()
 retourner
 
 &&

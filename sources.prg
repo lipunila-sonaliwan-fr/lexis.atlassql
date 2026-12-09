@@ -49,9 +49,10 @@ procedure SOURCE_DIALOGUE(src)
   si srcdlg <> nul
     retourner
   finsi
-  srcctl = {edition = src}
+  srcctl = {edition = src, gestion = srcgdlg <> nul}
   srcdlg = ui.fenetre{titre = sisinon(src = nul, "Nouvelle source", "Source « " + sisinon(src = nul, "", src.nom) + " »"), ;
-                      largeur = 700, hauteur = 720, disposition = "bordure", sombre = reglages.sombre, densite = "compacte"}
+                      largeur = 700, hauteur = 720, disposition = "bordure", sombre = reglages.sombre, densite = "compacte", ;
+                      parent = sisinon(srcgdlg <> nul, srcgdlg, fen)}
   srcdlg.surfermeture = @SRC_FERMETURE
   locale g = srcdlg:ajouter(ui.cadre("Source", "grille"))
   g.ancrage = "haut"
@@ -118,6 +119,246 @@ procedure SOURCE_DIALOGUE(src)
   ba.surclic = @SRC_ANNULER
   SRC_AUTH_CHANGE(nul)
   srcctl.nom:focus()
+retourner
+
+&&
+&& Boîte « Sources » : tableau de toutes les sources (ascenseur vertical), ⚙ réglages
+&& de la source (boîte « Source » préchargée), - suppression (après confirmation),
+&& + nouvelle source.
+&&
+
+fonction SRCG_COLONNES()
+  && libellé, largeur fixe (texte trop long : tronqué, entier en infobulle), clé
+retourner {{"N°", 36, "id"}, {"Nom", 200, "nom"}, {"Genre", 130, "genre"}, {"Serveur / dossier", 180, "serveur"}, ;
+           {"Bases", 120, "base"}, {"Dernière analyse", 120, "analysee"}}
+
+fonction SRCG_LARGEUR_BOUTON()
+retourner 34
+
+fonction SRCG_GENRE_TEXTE(g)
+  faire cas
+  cas g = "mssql"
+    retourner "SQL Server (mssql)"
+  cas g = "odbc"
+    retourner "SQL Server (ODBC)"
+  cas g = "dossier"
+    retourner "Scripts .sql"
+  cas g = "demo"
+    retourner "Démonstration"
+  fincas
+retourner sisinon(g = nul, "", g)
+
+fonction SRCG_CELLULE(s, cle_)
+  faire cas
+  cas cle_ = "id"
+    retourner chaine(s.id)
+  cas cle_ = "genre"
+    retourner SRCG_GENRE_TEXTE(s.genre)
+  cas cle_ = "serveur"
+    retourner sisinon(s.genre = "dossier", sisinon(s.dossier = nul, "", s.dossier), sisinon(s.serveur = nul, "", s.serveur))
+  cas cle_ = "base"
+    retourner sisinon(s.base = nul ou s.base = "", "toutes", s.base)
+  cas cle_ = "analysee"
+    retourner sisinon(s.analysee = nul, "jamais", gauche(chaine(s.analysee), 16))
+  cas cle_ = "nom"
+    retourner sisinon(s.actif = faux, s.nom + " (inactive)", s.nom)
+  fincas
+retourner ""
+
+procedure SOURCES_GERER
+  globale srcgdlg, srcg
+  si srcgdlg <> nul
+    srcgdlg:premierplan()
+    retourner
+  finsi
+  srcg = {lignes = {}, boutons = {}}
+  srcgdlg = ui.fenetre{titre = "Sources", largeur = 1040, hauteur = 480, disposition = "bordure", ;
+                       sombre = reglages.sombre, densite = "compacte", parent = fen}
+  srcgdlg.surfermeture = @SRCG_FERMETURE
+  && en-tête des colonnes (mêmes largeurs que les lignes)
+  locale tete = srcgdlg:ajouter(ui.rangee())
+  tete.ancrage = "haut"
+  SRCG_RANGEE(tete, nul)
+  SRCG_ALIGNER(tete)
+  && tableau : une rangée par source, ascenseur vertical
+  srcg.table = srcgdlg:ajouter(ui.panneau{disposition = "vertical", defilement = "vertical"})
+  srcg.table.ancrage = "centre"
+  srcg.table.marge = 0
+  srcg.table.espacement = 2
+  && sous le tableau : + dans la colonne des boutons des lignes, puis Fermer
+  locale pied = srcgdlg:ajouter(ui.conteneur())
+  pied.ancrage = "bas"
+  locale r1 = pied:ajouter(ui.rangee())
+  SRCG_ALIGNER(r1)
+  srcg.statut = r1:ajouter(ui.etiquette(""))
+  srcg.statut.poids = 1
+  locale vide1 = r1:ajouter(ui.etiquette(""))
+  vide1.largeurfixe = SRCG_LARGEUR_BOUTON()
+  srcg.plus = r1:ajouter(ui.bouton("Ajouter une source…", {icone = "plus"}))
+  srcg.plus.largeurfixe = SRCG_LARGEUR_BOUTON()
+  srcg.plus.surclic = @SRCG_AJOUTER
+  locale asc1 = r1:ajouter(ui.etiquette(""))
+  asc1.largeurfixe = SRCG_MARGE_ASCENSEUR()
+  locale r2 = pied:ajouter(ui.rangee())
+  locale aide = r2:ajouter(ui.etiquette("⚙ réglages de la source · - supprimer la source et ses résultats d'analyse · + nouvelle source"))
+  aide.poids = 1
+  locale bf = r2:ajouter(ui.bouton("Fermer", {defaut = vrai, annuler = vrai}))
+  bf.surclic = @SRCG_FERMER
+  SRCG_REMPLIR()
+retourner
+
+procedure SRCG_RANGEE(r, s)
+  && s = nul : en-tête ; sinon une ligne du tableau
+  pour chaque c dans SRCG_COLONNES()
+    locale e_ = r:ajouter(ui.etiquette(sisinon(s = nul, c[1], SRCG_CELLULE(s, c[3]))))
+    e_.largeurfixe = c[2]
+    si s <> nul
+      e_.infobulle = SRCG_CELLULE(s, c[3])
+    finsi
+  suivant
+  && place restante : entre les colonnes et les boutons
+  locale souple = r:ajouter(ui.etiquette(""))
+  souple.poids = 1
+  si s = nul
+    && place des deux boutons et de l'ascenseur (mêmes colonnes que les lignes)
+    pour k = 1 a 2
+      locale vide_ = r:ajouter(ui.etiquette(""))
+      vide_.largeurfixe = SRCG_LARGEUR_BOUTON()
+    suivant
+    locale asc_ = r:ajouter(ui.etiquette(""))
+    asc_.largeurfixe = SRCG_MARGE_ASCENSEUR()
+    retourner
+  finsi
+  locale br = r:ajouter(ui.bouton("Réglages de « " + s.nom + " »…", {icone = "k-settings"}))
+  br.largeurfixe = SRCG_LARGEUR_BOUTON()
+  br.surclic = @SRCG_CLIC
+  inserer(srcg.boutons, {ctl = br, action = "reglages", id = s.id})
+  locale bs = r:ajouter(ui.bouton("Supprimer « " + s.nom + " »…", {icone = "moins"}))
+  bs.largeurfixe = SRCG_LARGEUR_BOUTON()
+  bs.surclic = @SRCG_CLIC
+  inserer(srcg.boutons, {ctl = bs, action = "supprimer", id = s.id})
+  locale asc_ = r:ajouter(ui.etiquette(""))
+  asc_.largeurfixe = SRCG_MARGE_ASCENSEUR()
+retourner
+
+procedure SRCG_ALIGNER(r)
+  && en-tête, lignes et pied : mêmes marges et espacements, colonnes alignées
+  r.marge = 0
+  r.espacement = 8
+retourner
+
+fonction SRCG_MARGE_ASCENSEUR()
+  && l'ascenseur vertical du tableau passe à droite des boutons
+retourner 12
+
+procedure SRCG_REMPLIR
+  && (re)construit les lignes ; appelée aussi par ARBRE_SOURCES après chaque changement
+  si srcgdlg = nul ou srcg = nul
+    retourner
+  finsi
+  pour chaque ancienne dans srcg.lignes
+    ancienne:detruire()
+  suivant
+  srcg.lignes = {}
+  srcg.boutons = {}
+  locale l_ = SOURCES()
+  pour chaque s dans l_
+    locale rg = srcg.table:ajouter(ui.rangee())
+    SRCG_ALIGNER(rg)
+    SRCG_RANGEE(rg, s)
+    inserer(srcg.lignes, rg)
+  suivant
+  si #l_ = 0
+    inserer(srcg.lignes, srcg.table:ajouter(ui.etiquette("Aucune source : + pour en déclarer une (serveur SQL Server, ODBC, dossier de scripts).")))
+    srcg.statut.valeur = ""
+  sinon
+    srcg.statut.valeur = chaine(#l_) + sisinon(#l_ > 1, " sources", " source")
+  finsi
+  srcgdlg:redessiner()
+retourner
+
+procedure SRCG_CLIC(ev)
+  globale srcdlg
+  locale b = nul
+  pour chaque x dans srcg.boutons
+    si ev.id = x.ctl
+      b = x
+    finsi
+  suivant
+  si b = nul
+    retourner
+  finsi
+  locale src = SOURCE(b.id)
+  si src = nul
+    SRCG_REMPLIR()
+    retourner
+  finsi
+  si b.action = "reglages"
+    si srcdlg <> nul
+      && une boîte « Source » est déjà ouverte : la refermer pour ouvrir celle-ci
+      srcdlg:fermer()
+      srcdlg = nul
+    finsi
+    SOURCE_DIALOGUE(src)
+  sinon
+    si ui.confirmer("Supprimer la source « " + src.nom + " » (n° " + src.id + ") et tous ses résultats d'analyse de l'entrepôt ?" + ;
+                    car(10) + car(10) + "Les bases analysées ne sont pas modifiées.", "attention")
+      SOURCE_SUPPRIMER(src.id)
+    finsi
+  finsi
+retourner
+
+procedure SRCG_AJOUTER(ev)
+  globale srcdlg
+  si srcdlg <> nul
+    srcdlg:fermer()
+    srcdlg = nul
+  finsi
+  SOURCE_DIALOGUE(nul)
+retourner
+
+procedure SRCG_FERMER(ev)
+  globale srcgdlg
+  si srcgdlg <> nul
+    srcgdlg:fermer()
+  finsi
+  srcgdlg = nul
+retourner
+
+procedure SRCG_FERMETURE(ev)
+  globale srcgdlg, srcdlg
+  srcgdlg = nul
+  && la boîte « Source » ouverte d'ici lui est rattachée : elle se ferme avec elle
+  si srcctl <> nul et srcctl.gestion = vrai
+    srcdlg = nul
+  finsi
+retourner
+
+procedure SOURCE_SUPPRIMER(id)
+  && retire la source et tout ce qui en a été analysé (l'entrepôt seulement)
+  globale srcdlg
+  si srcdlg <> nul et srcctl <> nul et srcctl.edition <> nul et srcctl.edition.id = id
+    srcdlg:fermer()
+    srcdlg = nul
+  finsi
+  essayer
+    DETACHER({id = id})
+  capturer e
+  finessayer
+  locale anciens = "(select id from objets where source_id = " + entier(id) + ")"
+  pour chaque tb dans {"colonnes", "refs_brutes", "instructions", "ast", "variables", "sql_dynamique", "diagnostics", "jointures", "regles", ;
+                       "metriques", "stats_requetes", "index_manquants", "dico_tables", "dico_colonnes", "duplications"}
+    RQ(nul, "delete from " + tb + " where objet_id in " + anciens, nul)
+  suivant
+  RQ(nul, "delete from dependances where de_id in " + anciens + " or vers_id in " + anciens, nul)
+  RQ(nul, "delete from objets where source_id = ?", {id})
+  RQ(nul, "delete from sources where id = ?", {id})
+  pour chaque tb dans {"ext_objets", "ext_colonnes", "ext_dependances", "ext_stats", "ext_index_manquants", "ext_jobs", "ext_profils"}
+    RQ(nul, "delete from " + tb + " where source_id = ?", {id})
+  suivant
+  ARBRE_SOURCES()
+  RAFRAICHIR_VUES()
+  STATUT("Source " + id + " supprimée.")
 retourner
 
 procedure SRC_STATUT(m)
