@@ -1,12 +1,10 @@
-Atlas SQL, Lexis+ &
-wdlexis+ - l'atelier du langage Lexis+<br/>
-© 2026 Jean‑Marc "jihem"Quéré, sonaliwan.fr<br/>
-SIRET 13033319800013<br/>
-Distribué sous licence CC BY‑NC‑SA 4.0.<br/>
-
-Les utilisations commerciales ne sont pas couvertes par cette licence.<br/>
-Pour obtenir une autorisation d'utilisation commerciale,<br/>
-contactez l'auteur : metalab (at) sonaliwan.fr.<br/>
+```
+   _._   
+ o|- -|o This project is licensed under CC BY-NC-SA 4.0 international license.
+  ( l )  http://sonaliwan.fr - SIRET 13033319800013
+    =    Author: jean-marc "jihem" quere 2026          
+```
+> L'usage commercial n'est pas couvert par cette licence, contactez **metalab (at) sonaliwan.fr**.
 
 [![](atlassql.png)]()
 
